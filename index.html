@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hangman Game</title>
+    <style>
+      body {
+        font-family: "Courier New", monospace;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        text-align: center;
+        background: #f5f5f5;
+      }
+      .hangman-container {
+        margin: 30px auto;
+        font-size: 18px;
+        line-height: 1.5;
+      }
+      .word-display {
+        font-size: 2.5em;
+        letter-spacing: 10px;
+        margin: 30px 0;
+        font-weight: bold;
+      }
+      .keyboard {
+        display: grid;
+        grid-template-columns: repeat(13, 1fr);
+        gap: 8px;
+        max-width: 700px;
+        margin: 30px auto;
+      }
+      .key {
+        padding: 15px;
+        background: #2196f3;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1.1em;
+      }
+      .key:hover:not(:disabled) {
+        background: #1976d2;
+      }
+      .key:disabled {
+        background: #ccc;
+        cursor: default;
+      }
+      .key.correct {
+        background: #4caf50;
+      }
+      .key.incorrect {
+        background: #f44336;
+      }
+      .message {
+        font-size: 1.5em;
+        margin: 20px;
+        padding: 15px;
+        border-radius: 10px;
+      }
+      .win {
+        background: #d4edda;
+        color: #155724;
+      }
+      .lose {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .restart-btn {
+        padding: 15px 40px;
+        font-size: 1.2em;
+        background: #ff9800;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hangman Game</h1>
+    <div class="hangman-container">
+      <div id="hangmanDrawing"></div>
+      <div>Lives: <span id="lives">6</span></div>
+    </div>
+    <div class="word-display" id="wordDisplay"></div>
+    <div class="keyboard" id="keyboard"></div>
+    <div id="message"></div>
+    <button class="restart-btn" onclick="initGame()">New Word</button>
+    <script>
+      const words = [
+        "javascript",
+        "html",
+        "css",
+        "react",
+        "angular",
+        "vue",
+        "nodejs",
+        "python",
+        "developer",
+      ];
+      let selectedWord, displayedWord, remainingLives, guessedLetters;
+      const maxLives = 6;
+      const hangmanDrawing = [
+        "  +---+\n  |   |\n      |\n      |\n      |\n      |\n=========",
+        "  +---+\n  |   |\n  O   |\n      |\n      |\n      |\n=========",
+        "  +---+\n  |   |\n  O   |\n  |   |\n      |\n      |\n=========",
+        "  +---+\n  |   |\n  O   |\n /|   |\n      |\n      |\n=========",
+        "  +---+\n  |   |\n  O   |\n /|\\  |\n      |\n      |\n=========",
+        "  +---+\n  |   |\n  O   |\n /|\\  |\n /    |\n      |\n=========",
+        "  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n=========",
+      ];
+      function initGame() {
+        selectedWord = words[Math.floor(Math.random() * words.length)];
+        displayedWord = "_".repeat(selectedWord.length);
+        remainingLives = maxLives;
+        guessedLetters = [];
+        updateDisplay();
+        createKeyboard();
+        document.getElementById("message").innerHTML = "";
+      }
+      function updateDisplay() {
+        document.getElementById("wordDisplay").textContent = displayedWord
+          .split("")
+          .join(" ");
+        document.getElementById("lives").textContent = remainingLives;
+        document.getElementById("hangmanDrawing").textContent =
+          hangmanDrawing[maxLives - remainingLives];
+      }
+      function createKeyboard() {
+        const keyboard = document.getElementById("keyboard");
+        keyboard.innerHTML = "";
+        for (let i = 65; i <= 90; i++) {
+          const letter = String.fromCharCode(i).toLowerCase();
+          const key = document.createElement("button");
+          key.className = "key";
+          key.textContent = letter;
+          key.onclick = () => guessLetter(letter);
+          key.disabled = guessedLetters.includes(letter);
+          if (guessedLetters.includes(letter)) {
+            key.classList.add(
+              selectedWord.includes(letter) ? "correct" : "incorrect"
+            );
+          }
+          keyboard.appendChild(key);
+        }
+      }
+      function guessLetter(letter) {
+        if (guessedLetters.includes(letter) || remainingLives <= 0) return;
+        guessedLetters.push(letter);
+        if (selectedWord.includes(letter)) {
+          let newDisplay = "";
+          for (let i = 0; i < selectedWord.length; i++) {
+            newDisplay += guessedLetters.includes(selectedWord[i])
+              ? selectedWord[i]
+              : "_";
+          }
+          displayedWord = newDisplay;
+        } else {
+          remainingLives--;
+        }
+        updateDisplay();
+        createKeyboard();
+        checkGameState();
+      }
+      function checkGameState() {
+        if (!displayedWord.includes("_")) {
+          document.getElementById(
+            "message"
+          ).innerHTML = `<div class="message win">Congratulations! You guessed "${selectedWord}"!</div>`;
+          disableAllKeys();
+        } else if (remainingLives <= 0) {
+          document.getElementById(
+            "message"
+          ).innerHTML = `<div class="message lose">Game over! The word was "${selectedWord}"</div>`;
+          disableAllKeys();
+        }
+      }
+      function disableAllKeys() {
+        document
+          .querySelectorAll(".key")
+          .forEach((key) => (key.disabled = true));
+      }
+      // Initialize on load
+      window.onload = initGame;
+      // Add keyboard support
+      document.addEventListener("keydown", (e) => {
+        if (/^[a-z]$/i.test(e.key)) {
+          guessLetter(e.key.toLowerCase());
+        }
+      });
+    </script>
+  </body>
+</html>
